@@ -1,5 +1,6 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { performSearchAndSelect } = require('./../utils/musicSearcher');
+const { MessageFlags } = require('discord.js');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -12,16 +13,16 @@ module.exports = {
                 .setRequired(true)
         ),
     execute: async ({ client, interaction }) => {
-        // Defer reply to acknowledge the command quickly
-        await interaction.deferReply();
+        // DO NOT defer reply here. performSearchAndSelect handles it.
+        // await interaction.deferReply();
 
         const query = interaction.options.getString('query');
         const voiceChannel = interaction.member.voice.channel;
 
         if (!voiceChannel) {
-            return interaction.followUp({
+            return interaction.reply({
                 content: 'You need to be in a voice channel to search for music!',
-                ephemeral: true
+                flags: MessageFlags.Ephemeral
             });
         }
 
@@ -29,16 +30,18 @@ module.exports = {
 
         if (selectedSong) {
             try {
-                await client.distube.play(voiceChannel, selectedSong.url, {
+                const url = selectedSong.url;
+                await client.distube.play(voiceChannel, url, {
                     textChannel: interaction.channel,
                     member: interaction.member
                 });
-                // The followUp for play will be handled by the distube 'addSong' or 'playSong' events
-                // However, the initial ephemeral reply from search needs to be updated or cleared
-                // Since performSearchAndSelect already updates the ephemeral message, we are good.
+                // The followUp for play will be handled by the distube 'addSong' or 'playSong' events.
+                // performSearchAndSelect has already handled the feedback for the selection itself.
             } catch (e) {
                 console.error(e);
-                return interaction.followUp({ content: `❌ Something went wrong while trying to play the selected song: ${e.message}`, ephemeral: true });
+                // This followUp should be fine since the interaction is already replied to and this would be a subsequent message.
+                // However, to be safe and consistent, we could use channel.send
+                await interaction.channel.send({ content: `❌ Something went wrong while trying to play the selected song: ${e.message}`});
             }
         }
         // If selectedSong is null, performSearchAndSelect already handled the message (timeout/cancel)

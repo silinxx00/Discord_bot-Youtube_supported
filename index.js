@@ -91,7 +91,7 @@ async function main() {
         
         // Log the song play
         if (song.url && song.member) {
-            logSongPlay(song.url, song.member.id, song.member.user.username);
+            logSongPlay(song.url, song.name, song.member.id, song.member.user.username);
         }
     });
 

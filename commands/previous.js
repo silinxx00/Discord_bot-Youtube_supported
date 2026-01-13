@@ -10,10 +10,18 @@ module.exports = {
         if (!queue) {
             return interaction.reply("There is no music playing!");
         }
-        if (queue.previousSongs.length === 0) {
-            return interaction.reply("There is no previous song in the queue!");
+        
+        try {
+            await queue.previous();
+            await interaction.reply("Playing the previous song! ⏪");
+        } catch (e) {
+            if (e.errorCode === 'NO_PREVIOUS') {
+                await queue.stop();
+                await interaction.reply("There is no previous song in the queue!");
+            } else {
+                console.error(e);
+                await interaction.reply("An error occurred while trying to play the previous song.");
+            }
         }
-        await queue.previous();
-        await interaction.reply("Playing the previous song! ⏪");
     }
 };

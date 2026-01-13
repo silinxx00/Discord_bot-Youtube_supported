@@ -12,9 +12,23 @@ module.exports = {
             return;
         }
         const song = queue.songs[0];
-        await queue.skip();
-        await interaction.reply({
-            content: `⏭️ Skipped **${song?.name || 'the current song'}**`
-        });
+        try {
+            await queue.skip();
+            await interaction.reply({
+                content: `⏭️ Skipped **${song?.name || 'the current song'}**`
+            });
+        } catch (e) {
+            if (e.errorCode === 'NO_UP_NEXT') {
+                await queue.stop();
+                await interaction.reply({
+                    content: `⏭️ Skipped **${song?.name || 'the current song'}**. No more songs in queue.`
+                });
+            } else {
+                console.error(e);
+                await interaction.reply({
+                    content: 'An error occurred while trying to skip the song.'
+                });
+            }
+        }
     }
 }

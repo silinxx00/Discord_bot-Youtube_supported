@@ -8,7 +8,7 @@ module.exports = {
     execute: async ({ client, interaction }) => {
         const queue = client.distube.getQueue(interaction.guild);
         if (!queue || !queue.songs.length) {
-            await interaction.reply('No music is being played!');
+            await interaction.reply('There is nothing playing in the queue!');
             return;
         }
         const currentSong = queue.songs[0];

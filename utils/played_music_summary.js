@@ -41,7 +41,7 @@ function formatTime(timestamp) {
 
 /**
  * Reads the songs listened count data from the .json file.
- * @returns {Object<string, {count: number, lastPlayed: string}>}
+ * @returns {Object<string, {songName: string, count: number, lastPlayed: string}>}
  */
 function readSongsCount() {
     if (!fs.existsSync(SONGS_COUNT_FILE)) {
@@ -72,7 +72,7 @@ function writeSongsCount(data) {
 
 /**
  * Reads the songs listened in a day data from the .json file.
- * @returns {Object<string, Object<string, Array<{timestamp: string, requestedByName: string}>>>}
+ * @returns {Object<string, Object<string, Array<{songName: string, timestamp: string, requestedByName: string}>>>}
  */
 function readSongsInADay() {
     if (!fs.existsSync(SONGS_IN_DAY_FILE)) {
@@ -98,34 +98,32 @@ function writeSongsInADay(data) {
 /**
  * Logs a song play event, updating both data files.
  * @param {string} youtubeLink The normalized YouTube link of the song.
+ * @param {string} songName The name of the song.
  * @param {string} memberId The Discord user ID who requested the song. (kept for consistency but not used in file)
  * @param {string} memberName The Discord user's display name who requested the song.
  */
-function logSongPlay(youtubeLink, memberId, memberName) {
+function logSongPlay(youtubeLink, songName, memberId, memberName) {
     const now = Date.now();
     const today = new Date(now).toISOString().split('T')[0]; // YYYY-MM-DD
 
     // Update songs_listened_count.json
     const songsCountData = readSongsCount();
     if (songsCountData[youtubeLink]) {
+        songsCountData[youtubeLink].songName = songName;
         songsCountData[youtubeLink].count++;
         songsCountData[youtubeLink].lastPlayed = formatDateTime(now);
     } else {
-        songsCountData[youtubeLink] = { count: 1, lastPlayed: formatDateTime(now) };
+        songsCountData[youtubeLink] = { songName, count: 1, lastPlayed: formatDateTime(now) };
     }
     writeSongsCount(songsCountData);
 
     // Update songs_listened_in_a_day.json
     let songsInADayData = readSongsInADay(); // Use let because we might reassign
 
-    // Clear previous day's data if current date is new
-    const existingDates = Object.keys(songsInADayData);
-    if (existingDates.length > 0 && !existingDates.includes(today)) {
-        console.log(`New day detected. Clearing song play data for previous day(s).`);
-        // Overwrite to effectively "refresh" for the new day
-        songsInADayData = { [today]: {} };
-    } else if (existingDates.length === 0) {
-        songsInADayData = { [today]: {} };
+    // If there's no record for today, create one.
+    if (!songsInADayData[today]) {
+        console.log(`New day detected. Creating new song play data for today.`);
+        songsInADayData[today] = {};
     }
 
 
@@ -133,6 +131,7 @@ function logSongPlay(youtubeLink, memberId, memberName) {
         songsInADayData[today][youtubeLink] = [];
     }
     songsInADayData[today][youtubeLink].push({
+        songName: songName,
         timestamp: formatTime(now), // Changed to HH:mm:ss
         requestedByName: memberName // Removed requestedBy
     });
